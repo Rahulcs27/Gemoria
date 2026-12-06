@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retailer Login — GEMORIA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a href="/index.html" class="logo">GEMORIA</a>
+    <nav>
+      <ul class="menu" id="menu">
+        <li><a href="/index.html">Showcase</a></li>
+        <li><a href="/login.html" class="active">Login</a></li>
+        <li><a href="/register.html">Register</a></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+  </div>
+</header>
+
+<main class="auth-page">
+  <div class="wrap" style="display:grid;place-items:center">
+    <div class="auth-card">
+      <p class="eyebrow">Trade Portal</p>
+      <h1 id="formTitle">Welcome <em>back.</em></h1>
+      <p class="lead" id="formLead" style="margin-bottom:1.6rem">Sign in to access the Gemoria wholesale catalogue or check your verification status.</p>
+
+      <div class="msg" id="loginMsg" role="alert"></div>
+
+      <form id="loginForm" novalidate>
+        <div>
+          <label for="email">Email Address</label>
+          <input id="email" type="email" required autocomplete="email" placeholder="buyer@yourstore.com">
+        </div>
+        <div id="pwWrap">
+          <label for="password">Password</label>
+          <input id="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+        </div>
+        <button class="btn solid" type="submit" id="submitBtn">Sign In</button>
+      </form>
+
+      <div class="auth-links">
+        <button type="button" id="toggleForgot" style="color:var(--burg-light)">Forgot password?</button>
+        <span>New retailer? <a href="/register.html">Register</a></span>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="copy">© <span id="yr"></span> Gemoria. All rights reserved.</p>
+  </div>
+</footer>
+
+<script type="module">
+  import { supabase, isConfigured } from "/assets/js/supabase.js";
+  import { getSessionAndProfile } from "/assets/js/auth.js";
+  import { initNav, showMsg, clearMsg } from "/assets/js/ui.js";
+
+  initNav();
+  document.getElementById("yr").textContent = new Date().getFullYear();
+
+  function routeByProfile(profile) {
+    if (!profile || profile.status !== "approved") return "/pending.html";
+    return profile.role === "admin" ? "/admin/index.html" : "/catalog.html";
+  }
+
+  const existing = await getSessionAndProfile();
+  if (existing.session && existing.profile) {
+    location.replace(routeByProfile(existing.profile));
+  }
+
+  let forgotMode = false;
+  const form = document.getElementById("loginForm");
+  const msg = document.getElementById("loginMsg");
+  const pwWrap = document.getElementById("pwWrap");
+  const pwInput = document.getElementById("password");
+  const submitBtn = document.getElementById("submitBtn");
+  const toggleBtn = document.getElementById("toggleForgot");
+  const title = document.getElementById("formTitle");
+  const lead = document.getElementById("formLead");
+
+  toggleBtn.addEventListener("click", () => {
+    forgotMode = !forgotMode;
+    clearMsg(msg);
+    pwWrap.style.display = forgotMode ? "none" : "block";
+    pwInput.required = !forgotMode;
+    title.innerHTML = forgotMode ? "Reset <em>password.</em>" : "Welcome <em>back.</em>";
+    lead.textContent = forgotMode
+      ? "Enter your account email and we will send a password reset link."
+      : "Sign in to access the Gemoria wholesale catalogue or check your verification status.";
+    submitBtn.textContent = forgotMode ? "Send Reset Link" : "Sign In";
+    toggleBtn.textContent = forgotMode ? "← Back to sign in" : "Forgot password?";
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMsg(msg);
+    if (!isConfigured || !supabase) {
+      showMsg(msg, "Supabase is not configured yet. Update /assets/js/config.js first.", "err");
+      return;
+    }
+
+    const email = document.getElementById("email").value.trim();
+    const password = pwInput.value;
+    if (!email) {
+      showMsg(msg, "Please enter your email address.", "err");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = forgotMode ? "Sending…" : "Signing in…";
+
+    try {
+      if (forgotMode) {
+        await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${location.origin}/reset.html`,
+        });
+        showMsg(msg, "If an account exists for that email, a reset link has been sent.", "ok");
+        return;
+      }
+
+      if (!password) {
+        showMsg(msg, "Please enter your email and password.", "err");
+        return;
+      }
+
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        showMsg(msg, "Invalid email or password.", "err");
+        return;
+      }
+      const { profile } = await getSessionAndProfile();
+      location.replace(routeByProfile(profile));
+    } catch {
+      showMsg(msg, "Unable to sign in right now. Please try again.", "err");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = forgotMode ? "Send Reset Link" : "Sign In";
+    }
+  });
+</script>
+</body>
+</html>

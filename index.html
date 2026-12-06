@@ -359,9 +359,10 @@ footer{border-top:1px solid var(--line);padding:3.5rem 0 2.2rem;background:var(-
       <ul class="menu" id="menu">
         <li><a href="#story">Our Story</a></li>
         <li><a href="#collections">Collections</a></li>
-        <li><a href="#gallery">Gallery</a></li>
+        <li><a href="#wholesale">Wholesale</a></li>
         <li><a href="#craft">Craft</a></li>
         <li><a href="#contact">Visit Us</a></li>
+        <li id="navAuth"><a href="/login.html">Login</a></li>
       </ul>
     </nav>
     <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
@@ -399,7 +400,7 @@ footer{border-top:1px solid var(--line);padding:3.5rem 0 2.2rem;background:var(-
           <h1 class="rv d1">Brilliance, <em>made personal.</em></h1>
           <p class="lead rv d2">Exquisite rings, necklaces, earrings and bracelets — each piece designed to be worn daily and remembered for a lifetime.</p>
           <div class="cta-row rv d3">
-            <a href="#gallery" class="btn solid">View Collection</a>
+            <a href="#wholesale" class="btn solid">Wholesale Access</a>
             <a href="#contact" class="btn">Book a Visit</a>
           </div>
         </div>
@@ -408,7 +409,7 @@ footer{border-top:1px solid var(--line);padding:3.5rem 0 2.2rem;background:var(-
     <div class="hero-copy2" id="hCopy2">
       <p class="eyebrow">Gemoria</p>
       <h2>Every facet tells <em>a story.</em></h2>
-      <a href="#gallery" class="btn solid">Explore the Collection</a>
+      <a href="#wholesale" class="btn solid">Explore Wholesale</a>
     </div>
     <div class="scroll-cue" id="hCue"><span>Scroll</span><i></i></div>
   </div>
@@ -451,68 +452,25 @@ footer{border-top:1px solid var(--line);padding:3.5rem 0 2.2rem;background:var(-
       <p class="lead rv d2">Four collections, each designed around the way you celebrate.</p>
     </div>
     <div class="coll-grid">
-      <a class="coll rv" href="#gallery" data-filter="rings" style="background-image:url('images/ring-1-burg.jpg')"><svg class="art" viewBox="0 0 200 200"><use href="#s-ring"/></svg><div><small>Round Brilliant</small><h3>Rings</h3></div></a>
-      <a class="coll rv d1" href="#gallery" data-filter="necklaces" style="background-image:url('images/necklace-1-burg.jpg')"><svg class="art" viewBox="0 0 200 200"><use href="#s-necklace"/></svg><div><small>Pear Cut</small><h3>Necklaces</h3></div></a>
-      <a class="coll rv d2" href="#gallery" data-filter="earrings" style="background-image:url('images/earrings-2-burg.jpg')"><svg class="art" viewBox="0 0 200 200"><use href="#s-earrings"/></svg><div><small>Emerald Cut</small><h3>Earrings</h3></div></a>
-      <a class="coll rv d3" href="#gallery" data-filter="bracelets" style="background-image:url('images/bracelet-oval-burg.jpg')"><svg class="art" viewBox="0 0 200 200"><use href="#s-bracelet"/></svg><div><small>Oval Cut</small><h3>Bracelets</h3></div></a>
+      <a class="coll rv" href="#wholesale" style="background-image:url('images/ring-1-burg.jpg')"><svg class="art" viewBox="0 0 200 200"><use href="#s-ring"/></svg><div><small>Round Brilliant</small><h3>Rings</h3></div></a>
+      <a class="coll rv d1" href="#wholesale" style="background-image:url('images/necklace-1-burg.jpg')"><svg class="art" viewBox="0 0 200 200"><use href="#s-necklace"/></svg><div><small>Pear Cut</small><h3>Necklaces</h3></div></a>
+      <a class="coll rv d2" href="#wholesale" style="background-image:url('images/earrings-2-burg.jpg')"><svg class="art" viewBox="0 0 200 200"><use href="#s-earrings"/></svg><div><small>Emerald Cut</small><h3>Earrings</h3></div></a>
+      <a class="coll rv d3" href="#wholesale" style="background-image:url('images/bracelet-oval-burg.jpg')"><svg class="art" viewBox="0 0 200 200"><use href="#s-bracelet"/></svg><div><small>Oval Cut</small><h3>Bracelets</h3></div></a>
     </div>
   </div>
 </section>
 
-<!-- GALLERY -->
-<section class="gallery" id="gallery">
+<!-- WHOLESALE ACCESS GATE (replaces public gallery when logged out) -->
+<section class="gallery" id="wholesale">
   <div class="wrap">
-    <div class="sec-head">
-      <div><p class="eyebrow rv">The Collection</p><h2 class="rv d1">Our finest <em>pieces</em></h2></div>
-      <div class="filters rv d2" id="filters">
-        <button class="on" data-f="all">All</button>
-        <button data-f="rings">Rings</button>
-        <button data-f="necklaces">Necklaces</button>
-        <button data-f="earrings">Earrings</button>
-        <button data-f="bracelets">Bracelets</button>
+    <div style="border:1px solid var(--line);border-radius:6px;padding:clamp(2.4rem,5vw,4.5rem);background:linear-gradient(155deg,#1d0d14,var(--ink-2));display:grid;gap:1.4rem;justify-items:start">
+      <p class="eyebrow rv">Trade Catalogue</p>
+      <h2 class="rv d1">Wholesale access for <em>verified retailers.</em></h2>
+      <p class="lead rv d2" id="wsLead">Our full wholesale catalogue, high-resolution imagery, and direct trade enquiries are reserved exclusively for approved jewellery retailers. Register with your trade license or sign in to continue.</p>
+      <div class="cta-row rv d3" id="wsActions">
+        <a href="/register.html" class="btn solid">Register as Retailer</a>
+        <a href="/login.html" class="btn">Retailer Login</a>
       </div>
-    </div>
-    <div class="grid" id="grid">
-      <article class="card rv" data-cat="rings" style="--tint:#1e1218">
-        <div class="thumb"><span class="tag">Signature</span><img src="images/ring-1-burg.jpg" alt="Solitaire diamond ring" loading="lazy">
-          <div class="thumb-overlay"><span>Aurelia Solitaire</span><small>Diamond · 18K Gold</small></div></div>
-        <div class="meta"><h3>Aurelia Solitaire</h3><p>Diamond · 18K gold</p></div>
-      </article>
-      <article class="card rv d1" data-cat="rings" style="--tint:#1a1018">
-        <div class="thumb"><span class="tag">New</span><img src="images/ring-2-burg.jpg" alt="Garnet cocktail ring" loading="lazy">
-          <div class="thumb-overlay"><span>Crimson Garnet</span><small>Garnet · 18K Gold</small></div></div>
-        <div class="meta"><h3>Crimson Garnet</h3><p>Garnet · 18K gold</p></div>
-      </article>
-      <article class="card rv d2" data-cat="necklaces" style="--tint:#1c1420">
-        <div class="thumb"><img src="images/necklace-1-burg.jpg" alt="Teardrop pendant necklace" loading="lazy">
-          <div class="thumb-overlay"><span>Seraphine Teardrop</span><small>Pendant · 18K Gold</small></div></div>
-        <div class="meta"><h3>Seraphine Teardrop</h3><p>Pendant · 18K gold</p></div>
-      </article>
-      <article class="card rv d3" data-cat="necklaces" style="--tint:#201218">
-        <div class="thumb"><span class="tag">Signature</span><img src="images/necklace-2-burg.jpg" alt="Ruby pendant necklace" loading="lazy">
-          <div class="thumb-overlay"><span>Rouge Ruby</span><small>Ruby · 18K Gold</small></div></div>
-        <div class="meta"><h3>Rouge Ruby</h3><p>Ruby · 18K gold</p></div>
-      </article>
-      <article class="card rv" data-cat="earrings" style="--tint:#1e1218">
-        <div class="thumb"><img src="images/earrings-1-burg.jpg" alt="Drop earrings" loading="lazy">
-          <div class="thumb-overlay"><span>Lumière Drops</span><small>Diamond · 18K Gold</small></div></div>
-        <div class="meta"><h3>Lumière Drops</h3><p>Diamond · 18K gold</p></div>
-      </article>
-      <article class="card rv d1" data-cat="earrings" style="--tint:#1a1018">
-        <div class="thumb"><span class="tag">New</span><img src="images/earrings-2-burg.jpg" alt="Garnet halo earrings" loading="lazy">
-          <div class="thumb-overlay"><span>Garnet Halo</span><small>Garnet · 18K Gold</small></div></div>
-        <div class="meta"><h3>Garnet Halo</h3><p>Garnet · 18K gold</p></div>
-      </article>
-      <article class="card rv d2" data-cat="bracelets" style="--tint:#1c1420">
-        <div class="thumb"><img src="images/bracelet-1-burg.jpg" alt="Diamond tennis bracelet" loading="lazy">
-          <div class="thumb-overlay"><span>Celeste Tennis</span><small>Diamond · 18K Gold</small></div></div>
-        <div class="meta"><h3>Celeste Tennis</h3><p>Diamond · 18K gold</p></div>
-      </article>
-      <article class="card rv d3" data-cat="bracelets" style="--tint:#201218">
-        <div class="thumb"><span class="tag">Signature</span><img src="images/bracelet-2-burg.jpg" alt="Gold bangle" loading="lazy">
-          <div class="thumb-overlay"><span>Regalia Bangle</span><small>Ruby accent · 22K Gold</small></div></div>
-        <div class="meta"><h3>Regalia Bangle</h3><p>Ruby accent · 22K gold</p></div>
-      </article>
     </div>
   </div>
 </section>
@@ -628,76 +586,20 @@ footer{border-top:1px solid var(--line);padding:3.5rem 0 2.2rem;background:var(-
       <ul>
         <li><a href="#story">Story</a></li>
         <li><a href="#collections">Collections</a></li>
-        <li><a href="#gallery">Gallery</a></li>
+        <li><a href="#wholesale">Wholesale</a></li>
         <li><a href="#contact">Visit Us</a></li>
-        <li><a href="#" id="openRetLink">Retailer Portal</a></li>
+        <li><a href="/login.html">Retailer Login</a></li>
+        <li><a href="/register.html">Register</a></li>
       </ul>
     </div>
     <p class="copy">© <span id="yr"></span> Gemoria. All rights reserved.</p>
   </div>
 </footer>
 
-<!-- RETAILER VERIFICATION MODAL -->
-<div class="ret-modal" id="retModal" role="dialog" aria-modal="true" aria-labelledby="retTitle">
-  <div class="ret-card">
-    <button class="ret-close" id="retClose" type="button" aria-label="Close">✕</button>
-
-    <div class="ret-step on" id="retStep1">
-      <p class="eyebrow">Trade &amp; Private Access</p>
-      <h2 id="retTitle">Are you a <em>jewellery retailer?</em></h2>
-      <p class="lead">Gemoria collaborates with verified boutiques and trade buyers. Let us know if you're visiting as a retailer or browsing our showcase.</p>
-      <div class="ret-actions">
-        <button class="btn solid" id="retYes" type="button">Yes, I'm a Retailer</button>
-        <button class="btn" id="retNo" type="button">No, Just Browsing</button>
-      </div>
-    </div>
-
-    <div class="ret-step" id="retStep2">
-      <button class="ret-back" id="retBack" type="button">← Back</button>
-      <p class="eyebrow">Trade Verification</p>
-      <h2>Submit your <em>license.</em></h2>
-      <p class="lead">Upload your jewellery or business trade license and contact email. Our team will verify and reach out directly.</p>
-      <iframe name="retFrame" id="retFrame" style="display:none" title="Submission target"></iframe>
-      <form id="retForm" method="POST" enctype="multipart/form-data" target="retFrame">
-        <input type="hidden" name="_subject" value="Gemoria — New Jewellery Retailer License Submission">
-        <input type="hidden" name="_template" value="table">
-        <input type="hidden" name="_captcha" value="false">
-        <div>
-          <label for="retBiz">Store / Business Name</label>
-          <input id="retBiz" name="business_name" required placeholder="Boutique or Company Name">
-        </div>
-        <div>
-          <label for="retEmail">Contact Email</label>
-          <input id="retEmail" name="email" type="email" required placeholder="buyer@yourstore.com" autocomplete="email">
-        </div>
-        <div>
-          <label for="retFile">Jewellery / Trade License (PDF, JPG, PNG · max 5 MB)</label>
-          <div class="ret-drop" id="retDrop">
-            <input id="retFile" name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
-            <strong id="retFileName">Click or drop license file here</strong>
-            <small id="retFileHint">Accepted: PDF, JPG, PNG, WEBP</small>
-          </div>
-        </div>
-        <button class="btn solid" type="submit" id="retSubmit">Send License &amp; Request Access</button>
-      </form>
-    </div>
-
-    <div class="ret-step" id="retStep3">
-      <div class="ret-done">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
-        <p class="eyebrow">Received</p>
-        <h2>Thank <em>you.</em></h2>
-        <p class="lead" style="margin-bottom:1.5rem">Your trade license and contact email have been sent to our team. We will review and get back to you shortly.</p>
-        <button class="btn solid" id="retDoneBtn" type="button">Explore Gemoria</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <script>
 /* ============ Config to Send Mail ============ */
 const CONFIG = {
-  whatsapp: "910000000000",
+  whatsapp: "(207)922-0551",
   email:    "official@gemoriajewels.com"
 };
 /* ==================================== */
@@ -727,63 +629,12 @@ const CONFIG = {
   }, { threshold: .12, rootMargin: "0px 0px -40px 0px" });
   $$(".rv").forEach(el => io.observe(el));
 
-  /* gallery filters */
-  const cards = $$(".card");
-  function applyFilter(f){
-    $$("#filters button").forEach(b => b.classList.toggle("on", b.dataset.f === f));
-    cards.forEach(c => c.classList.toggle("hide", f !== "all" && c.dataset.cat !== f));
-  }
-  $("#filters").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyFilter(b.dataset.f); });
-  $$(".coll").forEach(c => c.addEventListener("click", () => applyFilter(c.dataset.filter)));
-
   /* WhatsApp enquiries */
   const waOpen = (text) => window.open("https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(text), "_blank", "noopener");
   $("#enqForm").addEventListener("submit", e => {
     e.preventDefault();
     waOpen("Hello Gemoria, I'm " + $("#fn").value + ". Interested in: " + $("#fi").value + ".\n" + $("#fm").value);
   });
-
-  /* retailer verification modal */
-  const retModal = $("#retModal"), retForm = $("#retForm"), retFile = $("#retFile");
-  const retSteps = [$("#retStep1"), $("#retStep2"), $("#retStep3")];
-  const showRetStep = (idx) => retSteps.forEach((s, i) => s.classList.toggle("on", i === idx));
-  const openRet = () => { showRetStep(0); retModal.classList.add("open"); document.body.style.overflow = "hidden"; };
-  const closeRet = (remember) => {
-    retModal.classList.remove("open"); document.body.style.overflow = "";
-    if (remember) try { localStorage.setItem("gemoria_retailer_prompt", remember); } catch {}
-  };
-  retForm.action = "https://formsubmit.co/" + encodeURIComponent(CONFIG.email);
-  $("#retYes").addEventListener("click", () => showRetStep(1));
-  $("#retBack").addEventListener("click", () => showRetStep(0));
-  $("#retNo").addEventListener("click", () => closeRet("browsing"));
-  $("#retClose").addEventListener("click", () => closeRet("dismissed"));
-  $("#retDoneBtn").addEventListener("click", () => closeRet("submitted"));
-  $("#openRetLink").addEventListener("click", e => { e.preventDefault(); openRet(); });
-  retModal.addEventListener("click", e => { if (e.target === retModal) closeRet("dismissed"); });
-  addEventListener("keydown", e => { if (e.key === "Escape" && retModal.classList.contains("open")) closeRet("dismissed"); });
-  retFile.addEventListener("change", () => {
-    const f = retFile.files[0];
-    if (!f) return;
-    if (f.size > 5 * 1024 * 1024) {
-      $("#retFileName").textContent = "File exceeds 5 MB limit";
-      $("#retFileHint").textContent = "Please choose a smaller PDF or image";
-      retFile.value = "";
-      return;
-    }
-    $("#retFileName").textContent = f.name;
-    $("#retFileHint").textContent = (f.size / 1024).toFixed(0) + " KB · Ready to send";
-  });
-  retForm.addEventListener("submit", () => {
-    $("#retSubmit").textContent = "Sending…";
-    setTimeout(() => {
-      showRetStep(2);
-      $("#retSubmit").textContent = "Send License & Request Access";
-      try { localStorage.setItem("gemoria_retailer_prompt", "submitted"); } catch {}
-    }, 900);
-  });
-  try {
-    if (!localStorage.getItem("gemoria_retailer_prompt")) setTimeout(openRet, 650);
-  } catch { setTimeout(openRet, 650); }
 
   /* parallax */
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -903,6 +754,28 @@ const CONFIG = {
     readTarget(); cur = target; render(cur);
   }
 })();
+</script>
+<script type="module">
+  import { getSessionAndProfile } from "/assets/js/auth.js";
+  const { session, profile } = await getSessionAndProfile();
+  if (session && profile) {
+    const navAuth = document.getElementById("navAuth");
+    const wsActions = document.getElementById("wsActions");
+    const wsLead = document.getElementById("wsLead");
+    if (profile.status === "approved") {
+      const isAdmin = profile.role === "admin";
+      if (navAuth) navAuth.innerHTML = isAdmin ? '<a href="/admin/index.html">Admin</a>' : '<a href="/catalog.html">Catalogue</a>';
+      if (wsLead) wsLead.textContent = "Your trade account is verified. Browse our live wholesale catalogue and send direct enquiries.";
+      if (wsActions) {
+        wsActions.innerHTML = isAdmin
+          ? '<a href="/catalog.html" class="btn solid">Open Catalogue</a><a href="/admin/index.html" class="btn">Admin Panel</a>'
+          : '<a href="/catalog.html" class="btn solid">Open Wholesale Catalogue</a>';
+      }
+    } else {
+      if (navAuth) navAuth.innerHTML = '<a href="/pending.html">Account Status</a>';
+      if (wsActions) wsActions.innerHTML = '<a href="/pending.html" class="btn solid">Check Verification Status</a>';
+    }
+  }
 </script>
 </body>
 </html>

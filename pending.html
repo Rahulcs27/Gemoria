@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verification Status — GEMORIA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a href="/index.html" class="logo">GEMORIA</a>
+    <nav>
+      <ul class="menu" id="menu">
+        <li><a href="/index.html">Showcase</a></li>
+        <li><a href="/reset.html">Password</a></li>
+        <li><button class="nav-link" id="logoutBtn" type="button">Sign Out</button></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+  </div>
+</header>
+
+<main class="auth-page">
+  <div class="wrap" style="display:grid;place-items:center">
+    <div class="auth-card">
+      <span class="badge pending" id="statusBadge">Checking status…</span>
+      <h1 id="statusTitle">Account <em>verification.</em></h1>
+      <p class="lead" id="statusBody" style="margin-bottom:1.5rem">Loading your trade profile…</p>
+
+      <div class="msg" id="reasonBox" role="status"></div>
+
+      <div id="licenseBox" style="display:none;margin-top:1.2rem">
+        <p class="note" style="margin-bottom:.8rem">Your trade license has not been uploaded yet. Please attach it below to complete verification:</p>
+        <div class="dropzone">
+          <input id="licUpload" type="file" accept=".pdf,image/jpeg,image/png">
+          <strong id="licLabel">Click or drop license document here</strong>
+          <small>PDF, JPG, or PNG · max 5 MB</small>
+        </div>
+      </div>
+
+      <div class="auth-links">
+        <a href="/reset.html">Change password</a>
+        <a href="/index.html">← Back to Showcase</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="copy">© <span id="yr"></span> Gemoria. All rights reserved.</p>
+  </div>
+</footer>
+
+<script type="module">
+  import { supabase } from "/assets/js/supabase.js";
+  import { requireAuth, signOut } from "/assets/js/auth.js";
+  import { initNav, showMsg, toast } from "/assets/js/ui.js";
+
+  initNav();
+  document.getElementById("yr").textContent = new Date().getFullYear();
+  document.getElementById("logoutBtn").addEventListener("click", () => signOut());
+
+  const ctx = await requireAuth();
+  if (ctx) {
+    const { session, profile } = ctx;
+    if (profile?.status === "approved") {
+      location.replace(profile.role === "admin" ? "/admin/index.html" : "/catalog.html");
+    } else {
+      const badge = document.getElementById("statusBadge");
+      const title = document.getElementById("statusTitle");
+      const body = document.getElementById("statusBody");
+      const reasonBox = document.getElementById("reasonBox");
+      const status = profile?.status || "pending";
+
+      badge.className = `badge ${status}`;
+      badge.textContent = status.toUpperCase();
+
+      if (status === "rejected") {
+        title.innerHTML = "Application <em>declined.</em>";
+        body.textContent = "Your trade verification request was not approved at this time.";
+        if (profile?.rejection_reason) {
+          showMsg(reasonBox, `Reason: ${profile.rejection_reason}`, "err");
+        }
+      } else if (status === "suspended") {
+        title.innerHTML = "Account <em>suspended.</em>";
+        body.textContent = "Your wholesale access is currently suspended. Please contact Gemoria support for assistance.";
+      } else {
+        title.innerHTML = "Pending <em>verification.</em>";
+        body.textContent = `Thank you, ${profile?.business_name || "Retailer"}. Our team is reviewing your trade license and will approve your access shortly.`;
+      }
+
+      if (!profile?.license_path && status === "pending") {
+        document.getElementById("licenseBox").style.display = "block";
+        document.getElementById("licUpload").addEventListener("change", async (ev) => {
+          const f = ev.target.files[0];
+          if (!f) return;
+          if (f.size > 5 * 1024 * 1024) {
+            toast("File exceeds 5 MB limit", "err");
+            return;
+          }
+          document.getElementById("licLabel").textContent = "Uploading…";
+          const ext = f.type === "application/pdf" ? "pdf" : f.type === "image/png" ? "png" : "jpg";
+          const path = `${session.user.id}/license-${Date.now()}.${ext}`;
+          const { error: upErr } = await supabase.storage
+            .from("licenses")
+            .upload(path, f, { contentType: f.type, upsert: true });
+          if (upErr) {
+            toast("Upload failed", "err");
+            document.getElementById("licLabel").textContent = "Click or drop license document here";
+            return;
+          }
+          await supabase.from("profiles").update({ license_path: path }).eq("id", session.user.id);
+          toast("License uploaded!", "ok");
+          document.getElementById("licenseBox").style.display = "none";
+        });
+      }
+    }
+  }
+</script>
+</body>
+</html>

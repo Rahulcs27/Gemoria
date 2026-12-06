@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retailer Review — GEMORIA Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a href="/index.html" class="logo">GEMORIA</a>
+    <nav>
+      <ul class="menu" id="menu">
+        <li><a href="/admin/index.html">Dashboard</a></li>
+        <li><a href="/admin/retailers.html" class="active">Retailers</a></li>
+        <li><a href="/admin/catalog.html">Catalogue Manager</a></li>
+        <li><a href="/catalog.html">View Catalogue</a></li>
+        <li><button class="nav-link" id="logoutBtn" type="button">Sign Out</button></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1>Retailer <em>verification.</em></h1>
+    </div>
+    <p class="note">Review trade licenses (60-second signed links) and manage access.</p>
+  </div>
+</section>
+
+<main class="adm-section">
+  <div class="wrap">
+    <div class="adm-tabs" id="statusTabs" role="tablist">
+      <button class="on" data-status="pending" type="button">Pending</button>
+      <button data-status="approved" type="button">Approved</button>
+      <button data-status="rejected" type="button">Rejected</button>
+      <button data-status="suspended" type="button">Suspended</button>
+      <button data-status="all" type="button">All</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Business</th>
+            <th>Owner</th>
+            <th>Contact</th>
+            <th>City</th>
+            <th>Status</th>
+            <th>License</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="retTable">
+          <tr><td colspan="7" class="note">Loading retailers…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- REJECT REASON MODAL -->
+<div class="modal-bg" id="rejectModal" role="dialog" aria-modal="true" aria-labelledby="rejTitle">
+  <div class="modal-box">
+    <p class="eyebrow">Decline Application</p>
+    <h2 id="rejTitle" style="font-size:1.7rem;margin:.5rem 0 1rem">Rejection <em>reason.</em></h2>
+    <form id="rejectForm">
+      <div>
+        <label for="rejReason">Reason shown to retailer</label>
+        <textarea id="rejReason" required placeholder="e.g. License document is expired or illegible. Please re-upload a valid certificate."></textarea>
+      </div>
+      <div style="display:flex;gap:.7rem;justify-content:flex-end">
+        <button class="btn sm" type="button" id="rejCancel">Cancel</button>
+        <button class="btn sm danger" type="submit">Confirm Reject</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="copy">© <span id="yr"></span> Gemoria. All rights reserved.</p>
+  </div>
+</footer>
+
+<script type="module">
+  import { supabase } from "/assets/js/supabase.js";
+  import { requireAdmin, signOut } from "/assets/js/auth.js";
+  import { initNav, esc, toast } from "/assets/js/ui.js";
+
+  initNav();
+  document.getElementById("yr").textContent = new Date().getFullYear();
+  document.getElementById("logoutBtn").addEventListener("click", () => signOut());
+
+  const ctx = await requireAdmin();
+  if (!ctx) throw new Error("Redirecting");
+  const adminId = ctx.profile.id;
+
+  let currentFilter = "pending";
+  let retailers = [];
+  let rejectingId = null;
+
+  async function loadRetailers() {
+    let q = supabase.from("profiles").select("*").eq("role", "retailer").order("created_at", { ascending: false });
+    if (currentFilter !== "all") q = q.eq("status", currentFilter);
+    const { data, error } = await q;
+    if (error) {
+      toast("Failed to load retailers", "err");
+      return;
+    }
+    retailers = data || [];
+    renderTable();
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById("retTable");
+    if (!retailers.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="note">No retailers in this view.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = retailers.map((r) => `
+      <tr>
+        <td><strong>${esc(r.business_name || "—")}</strong></td>
+        <td>${esc(r.owner_name || "—")}</td>
+        <td>
+          <div>${esc(r.email)}</div>
+          <div class="note">${esc(r.phone || "")}</div>
+        </td>
+        <td>${esc(r.city || "—")}</td>
+        <td>
+          <span class="badge ${esc(r.status)}">${esc(r.status)}</span>
+          ${r.rejection_reason ? `<div class="note" style="margin-top:.3rem">${esc(r.rejection_reason)}</div>` : ""}
+        </td>
+        <td>
+          ${r.license_path
+            ? `<button class="btn sm" data-license="${esc(r.license_path)}" type="button">View License</button>`
+            : `<span class="note">None</span>`}
+        </td>
+        <td>
+          <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+            ${r.status !== "approved"
+              ? `<button class="btn sm solid" data-approve="${esc(r.id)}" type="button">Approve</button>`
+              : `<button class="btn sm" data-notify="${esc(r.email)}" data-biz="${esc(r.business_name)}" type="button">Email Approved</button>`}
+            ${r.status !== "rejected"
+              ? `<button class="btn sm danger" data-reject="${esc(r.id)}" type="button">Reject</button>`
+              : ""}
+            ${r.status === "approved"
+              ? `<button class="btn sm danger" data-suspend="${esc(r.id)}" type="button">Suspend</button>`
+              : ""}
+          </div>
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  document.getElementById("statusTabs").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-status]");
+    if (!btn) return;
+    currentFilter = btn.dataset.status;
+    document.querySelectorAll("#statusTabs button").forEach((b) => b.classList.toggle("on", b === btn));
+    loadRetailers();
+  });
+
+  document.getElementById("retTable").addEventListener("click", async (e) => {
+    const licBtn = e.target.closest("button[data-license]");
+    if (licBtn) {
+      const { data, error } = await supabase.storage
+        .from("licenses")
+        .createSignedUrl(licBtn.dataset.license, 60);
+      if (error || !data?.signedUrl) {
+        toast("Could not open license link", "err");
+        return;
+      }
+      window.open(data.signedUrl, "_blank", "noopener");
+      return;
+    }
+
+    const appBtn = e.target.closest("button[data-approve]");
+    if (appBtn) {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          status: "approved",
+          rejection_reason: null,
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: adminId,
+        })
+        .eq("id", appBtn.dataset.approve);
+      if (error) {
+        toast("Approval failed", "err");
+        return;
+      }
+      toast("Retailer approved!", "ok");
+      await loadRetailers();
+      return;
+    }
+
+    const suspBtn = e.target.closest("button[data-suspend]");
+    if (suspBtn) {
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          status: "suspended",
+          reviewed_at: new Date().toISOString(),
+          reviewed_by: adminId,
+        })
+        .eq("id", suspBtn.dataset.suspend);
+      if (error) {
+        toast("Failed to suspend retailer", "err");
+        return;
+      }
+      toast("Retailer suspended", "ok");
+      await loadRetailers();
+      return;
+    }
+
+    const rejBtn = e.target.closest("button[data-reject]");
+    if (rejBtn) {
+      rejectingId = rejBtn.dataset.reject;
+      document.getElementById("rejReason").value = "";
+      document.getElementById("rejectModal").classList.add("open");
+      return;
+    }
+
+    const notifyBtn = e.target.closest("button[data-notify]");
+    if (notifyBtn) {
+      const subject = encodeURIComponent("Gemoria Wholesale — Your Account Is Approved");
+      const body = encodeURIComponent(
+        `Hello ${notifyBtn.dataset.biz || "Partner"},\n\nYour Gemoria wholesale retailer account has been approved. You can now sign in at ${location.origin}/login.html to browse our catalogue.\n\nWarm regards,\nGemoria`
+      );
+      window.open(`mailto:${notifyBtn.dataset.notify}?subject=${subject}&body=${body}`);
+    }
+  });
+
+  document.getElementById("rejCancel").addEventListener("click", () => {
+    document.getElementById("rejectModal").classList.remove("open");
+    rejectingId = null;
+  });
+
+  document.getElementById("rejectForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!rejectingId) return;
+    const reason = document.getElementById("rejReason").value.trim();
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        status: "rejected",
+        rejection_reason: reason,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: adminId,
+      })
+      .eq("id", rejectingId);
+    if (error) {
+      toast("Rejection failed", "err");
+      return;
+    }
+    document.getElementById("rejectModal").classList.remove("open");
+    rejectingId = null;
+    toast("Retailer rejected", "ok");
+    await loadRetailers();
+  });
+
+  await loadRetailers();
+</script>
+</body>
+</html>

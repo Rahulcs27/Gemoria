@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wholesale Catalogue — GEMORIA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a href="/index.html" class="logo">GEMORIA</a>
+    <nav>
+      <ul class="menu" id="menu">
+        <li><a href="/index.html">Showcase</a></li>
+        <li><a href="/catalog.html" class="active">Catalogue</a></li>
+        <li id="adminNavItem" style="display:none"><a href="/admin/index.html">Admin</a></li>
+        <li><a href="/reset.html">Password</a></li>
+        <li><button class="nav-link" id="logoutBtn" type="button">Sign Out</button></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Verified Trade Access</p>
+      <h1>Wholesale <em>catalogue.</em></h1>
+    </div>
+    <p class="note" id="welcomeBiz"></p>
+  </div>
+</section>
+
+<div class="cat-bar">
+  <div class="wrap cat-controls">
+    <div class="filters" id="catFilters" role="tablist" aria-label="Filter by category"></div>
+    <input class="cat-search" id="searchInput" type="search" placeholder="Search pieces…" aria-label="Search catalogue">
+  </div>
+</div>
+
+<main>
+  <div class="wrap" id="catalogRoot" style="padding-bottom:4rem">
+    <p class="lead" style="padding:3rem 0">Loading wholesale catalogue…</p>
+  </div>
+</main>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
+  <div class="lb-box">
+    <button class="lb-close" id="lbClose" type="button" aria-label="Close">✕</button>
+    <div class="lb-media">
+      <button class="lb-nav lb-prev" id="lbPrev" type="button" aria-label="Previous piece">‹</button>
+      <img id="lbImg" src="" alt="" width="1200" height="1500">
+      <button class="lb-nav lb-next" id="lbNext" type="button" aria-label="Next piece">›</button>
+    </div>
+    <div class="lb-info">
+      <div>
+        <p class="eyebrow" id="lbCat"></p>
+        <h2 id="lbTitle" style="margin:.5rem 0 .8rem;font-size:clamp(1.6rem,3vw,2.3rem)"></h2>
+        <p class="lead" id="lbDesc" style="font-size:.95rem"></p>
+        <p class="item-price" id="lbPrice" style="margin-top:1rem"></p>
+      </div>
+      <div>
+        <a id="lbWa" href="#" target="_blank" rel="noopener" class="btn solid" style="width:100%">Enquire on WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p class="copy">© <span id="yr"></span> Gemoria. All rights reserved.</p>
+  </div>
+</footer>
+
+<script type="module">
+  import { CONFIG } from "/assets/js/config.js";
+  import { supabase } from "/assets/js/supabase.js";
+  import { requireApprovedRetailer, signOut } from "/assets/js/auth.js";
+  import { signImageKeys } from "/assets/js/api.js";
+  import { initNav, esc, toast } from "/assets/js/ui.js";
+
+  initNav();
+  document.getElementById("yr").textContent = new Date().getFullYear();
+  document.getElementById("logoutBtn").addEventListener("click", () => signOut());
+
+  const ctx = await requireApprovedRetailer();
+  if (!ctx) throw new Error("Redirecting");
+
+  const { profile } = ctx;
+  document.getElementById("welcomeBiz").textContent = `Signed in as ${profile.business_name || profile.email}`;
+  if (profile.role === "admin") {
+    document.getElementById("adminNavItem").style.display = "";
+  }
+
+  let categories = [];
+  let items = [];
+  let thumbUrls = {};
+  let activeSlug = "all";
+  let searchTerm = "";
+  let flatVisible = [];
+  let lbIndex = 0;
+
+  async function loadCatalogue() {
+    const [{ data: cats, error: cErr }, { data: its, error: iErr }] = await Promise.all([
+      supabase.from("categories").select("*").eq("is_active", true).order("sort_order"),
+      supabase.from("items").select("*").eq("is_active", true).order("sort_order"),
+    ]);
+    if (cErr || iErr) {
+      toast("Failed to load catalogue", "err");
+      return;
+    }
+    categories = cats || [];
+    items = its || [];
+
+    const keys = items.map((it) => it.thumb_key).filter(Boolean);
+    if (keys.length) {
+      try {
+        thumbUrls = await signImageKeys(keys);
+      } catch {
+        toast("Could not sign catalogue thumbnails", "err");
+      }
+    }
+    renderFilters();
+    renderCatalog();
+  }
+
+  function waUrl(item) {
+    const text = `Hello Gemoria, we'd like to enquire about "${item.title}" from ${profile.business_name || "our boutique"}.`;
+    return `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+  }
+
+  function renderFilters() {
+    const bar = document.getElementById("catFilters");
+    const btns = [
+      `<button class="${activeSlug === "all" ? "on" : ""}" data-slug="all" type="button">All</button>`,
+      ...categories.map(
+        (c) => `<button class="${activeSlug === c.slug ? "on" : ""}" data-slug="${esc(c.slug)}" type="button">${esc(c.name)}</button>`
+      ),
+    ];
+    bar.innerHTML = btns.join("");
+  }
+
+  function renderCatalog() {
+    const root = document.getElementById("catalogRoot");
+    const q = searchTerm.trim().toLowerCase();
+    const catById = new Map(categories.map((c) => [c.id, c]));
+
+    const visibleCats = activeSlug === "all" ? categories : categories.filter((c) => c.slug === activeSlug);
+    flatVisible = [];
+    const sections = [];
+
+    for (const cat of visibleCats) {
+      const catItems = items.filter((it) => {
+        if (it.category_id !== cat.id) return false;
+        if (!q) return true;
+        return (
+          it.title.toLowerCase().includes(q) ||
+          (it.description || "").toLowerCase().includes(q)
+        );
+      });
+      if (!catItems.length) continue;
+
+      const cardsHtml = catItems.map((it) => {
+        const idx = flatVisible.length;
+        flatVisible.push({ ...it, categoryName: catById.get(it.category_id)?.name || "" });
+        const imgUrl = thumbUrls[it.thumb_key] || "";
+        return `
+          <article class="item-card">
+            <button type="button" class="item-thumb" data-idx="${idx}" aria-label="View ${esc(it.title)}">
+              <img src="${esc(imgUrl)}" alt="${esc(it.title)}" width="600" height="750" loading="lazy">
+            </button>
+            <div class="item-body">
+              <h3>${esc(it.title)}</h3>
+              ${it.description ? `<p>${esc(it.description)}</p>` : ""}
+              <div class="item-foot">
+                <span class="item-price">${it.price_text ? esc(it.price_text) : "Trade Price on Request"}</span>
+                <a class="btn sm" href="${esc(waUrl(it))}" target="_blank" rel="noopener">Enquire</a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      sections.push(`
+        <section class="cat-section">
+          <div class="cat-section-head">
+            <h2>${esc(cat.name)}</h2>
+            <span class="note">${catItems.length} ${catItems.length === 1 ? "piece" : "pieces"}</span>
+          </div>
+          <div class="cat-grid">${cardsHtml}</div>
+        </section>
+      `);
+    }
+
+    root.innerHTML = sections.length
+      ? sections.join("")
+      : `<p class="lead" style="padding:3rem 0">No matching pieces found.</p>`;
+  }
+
+  document.getElementById("catFilters").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-slug]");
+    if (!btn) return;
+    activeSlug = btn.dataset.slug;
+    renderFilters();
+    renderCatalog();
+  });
+
+  document.getElementById("searchInput").addEventListener("input", (e) => {
+    searchTerm = e.target.value;
+    renderCatalog();
+  });
+
+  const lb = document.getElementById("lightbox");
+  async function openLightbox(idx) {
+    if (!flatVisible.length) return;
+    lbIndex = (idx + flatVisible.length) % flatVisible.length;
+    const item = flatVisible[lbIndex];
+
+    document.getElementById("lbCat").textContent = item.categoryName;
+    document.getElementById("lbTitle").textContent = item.title;
+    document.getElementById("lbDesc").textContent = item.description || "";
+    document.getElementById("lbPrice").textContent = item.price_text || "Trade Price on Request";
+    document.getElementById("lbWa").href = waUrl(item);
+    const lbImg = document.getElementById("lbImg");
+    lbImg.src = thumbUrls[item.thumb_key] || "";
+    lbImg.alt = item.title;
+    lb.classList.add("open");
+    document.body.style.overflow = "hidden";
+
+    if (item.image_key) {
+      try {
+        const signed = await signImageKeys([item.image_key]);
+        if (signed[item.image_key] && flatVisible[lbIndex]?.id === item.id) {
+          lbImg.src = signed[item.image_key];
+        }
+      } catch {
+        // Fallback stays on thumbnail
+      }
+    }
+  }
+
+  function closeLightbox() {
+    lb.classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  document.getElementById("catalogRoot").addEventListener("click", (e) => {
+    const btn = e.target.closest(".item-thumb[data-idx]");
+    if (btn) openLightbox(Number(btn.dataset.idx));
+  });
+  document.getElementById("lbClose").addEventListener("click", closeLightbox);
+  document.getElementById("lbPrev").addEventListener("click", () => openLightbox(lbIndex - 1));
+  document.getElementById("lbNext").addEventListener("click", () => openLightbox(lbIndex + 1));
+  lb.addEventListener("click", (e) => { if (e.target === lb) closeLightbox(); });
+  addEventListener("keydown", (e) => {
+    if (!lb.classList.contains("open")) return;
+    if (e.key === "Escape") closeLightbox();
+    if (e.key === "ArrowLeft") openLightbox(lbIndex - 1);
+    if (e.key === "ArrowRight") openLightbox(lbIndex + 1);
+  });
+
+  await loadCatalogue();
+</script>
+</body>
+</html>

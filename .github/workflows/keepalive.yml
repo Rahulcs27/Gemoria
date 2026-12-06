@@ -1,0 +1,15 @@
+name: Keep Supabase Awake
+on:
+  schedule:
+    - cron: "0 9 */4 * *" # Every 4 days at 09:00 UTC
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST health
+        run: |
+          curl -fsS "${{ secrets.SUPABASE_URL }}/rest/v1/" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            > /dev/null

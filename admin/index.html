@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Dashboard — GEMORIA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a href="/index.html" class="logo">GEMORIA</a>
+    <nav>
+      <ul class="menu" id="menu">
+        <li><a href="/admin/index.html" class="active">Dashboard</a></li>
+        <li><a href="/admin/retailers.html">Retailers</a></li>
+        <li><a href="/admin/catalog.html">Catalogue Manager</a></li>
+        <li><a href="/catalog.html">View Catalogue</a></li>
+        <li><button class="nav-link" id="logoutBtn" type="button">Sign Out</button></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Administration</p>
+      <h1>Maison <em>dashboard.</em></h1>
+    </div>
+    <p class="note" id="adminIdentity"></p>
+  </div>
+</section>
+
+<main class="adm-section">
+  <div class="wrap">
+    <div class="adm-stats">
+      <div class="stat-box"><b id="stPending">—</b><small>Pending Retailers</small></div>
+      <div class="stat-box"><b id="stApproved">—</b><small>Approved Retailers</small></div>
+      <div class="stat-box"><b id="stCats">—</b><small>Categories</small></div>
+      <div class="stat-box"><b id="stItems">—</b><small>Catalogue Items</small></div>
+    </div>
+
+    <div class="row" style="margin-bottom:2.4rem">
+      <div class="card-panel">
+        <p class="eyebrow">Retailer Onboarding</p>
+        <h2 style="font-size:1.8rem;margin:.5rem 0 .8rem">Review <em>applications.</em></h2>
+        <p class="note" style="margin-bottom:1.4rem">Inspect uploaded trade licenses via 60-second private links, approve new boutiques, or manage existing accounts.</p>
+        <a href="/admin/retailers.html" class="btn solid">Open Retailer Review</a>
+      </div>
+      <div class="card-panel">
+        <p class="eyebrow">Catalogue &amp; Media</p>
+        <h2 style="font-size:1.8rem;margin:.5rem 0 .8rem">Manage <em>categories &amp; photos.</em></h2>
+        <p class="note" style="margin-bottom:1.4rem">Drag-and-drop batch photo uploads with automatic WebP compression, sorting, visibility toggles, and edits.</p>
+        <a href="/admin/catalog.html" class="btn solid">Open Catalogue Manager</a>
+      </div>
+    </div>
+
+    <div class="card-panel">
+      <p class="eyebrow">Team Access</p>
+      <h2 style="font-size:1.8rem;margin:.5rem 0 .6rem">Manage <em>admins.</em></h2>
+      <p class="note" style="margin-bottom:1.2rem">Promote an existing registered user by their email address to grant admin access, or revoke admin privileges.</p>
+
+      <form id="addAdminForm" style="display:flex;gap:.8rem;flex-wrap:wrap;margin-bottom:1.5rem">
+        <input id="adminEmailInput" type="email" required placeholder="staff@gemoriajewels.com" style="flex:1;min-width:240px">
+        <button class="btn solid" type="submit">Grant Admin Access</button>
+      </form>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Email</th><th>Business</th><th>Action</th></tr>
+          </thead>
+          <tbody id="adminTable">
+            <tr><td colspan="4" class="note">Loading admins…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="copy">© <span id="yr"></span> Gemoria. All rights reserved.</p>
+  </div>
+</footer>
+
+<script type="module">
+  import { supabase } from "/assets/js/supabase.js";
+  import { requireAdmin, signOut } from "/assets/js/auth.js";
+  import { initNav, esc, toast } from "/assets/js/ui.js";
+
+  initNav();
+  document.getElementById("yr").textContent = new Date().getFullYear();
+  document.getElementById("logoutBtn").addEventListener("click", () => signOut());
+
+  const ctx = await requireAdmin();
+  if (!ctx) throw new Error("Redirecting");
+  const me = ctx.profile;
+  document.getElementById("adminIdentity").textContent = `Admin: ${me.owner_name || me.email}`;
+
+  async function loadDashboard() {
+    const [
+      { count: pendingCount },
+      { count: approvedCount },
+      { count: catCount },
+      { count: itemCount },
+      { data: admins },
+    ] = await Promise.all([
+      supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "retailer").eq("status", "pending"),
+      supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "retailer").eq("status", "approved"),
+      supabase.from("categories").select("*", { count: "exact", head: true }),
+      supabase.from("items").select("*", { count: "exact", head: true }),
+      supabase.from("profiles").select("*").eq("role", "admin").order("created_at"),
+    ]);
+
+    document.getElementById("stPending").textContent = pendingCount ?? 0;
+    document.getElementById("stApproved").textContent = approvedCount ?? 0;
+    document.getElementById("stCats").textContent = catCount ?? 0;
+    document.getElementById("stItems").textContent = itemCount ?? 0;
+
+    const tbody = document.getElementById("adminTable");
+    if (!admins?.length) {
+      tbody.innerHTML = `<tr><td colspan="4" class="note">No admins found.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = admins.map((a) => `
+      <tr>
+        <td>${esc(a.owner_name || "—")}</td>
+        <td>${esc(a.email)}</td>
+        <td>${esc(a.business_name || "—")}</td>
+        <td>
+          ${a.id === me.id
+            ? `<span class="note">Current user</span>`
+            : `<button class="btn sm danger" data-demote="${esc(a.id)}" type="button">Remove Admin</button>`}
+        </td>
+      </tr>
+    `).join("");
+  }
+
+  document.getElementById("addAdminForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("adminEmailInput").value.trim().toLowerCase();
+    if (!email) return;
+
+    const { data: userRow, error: findErr } = await supabase
+      .from("profiles")
+      .select("id,email")
+      .ilike("email", email)
+      .maybeSingle();
+
+    if (findErr || !userRow) {
+      toast("No registered user found with that email. Have them register first.", "err");
+      return;
+    }
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ role: "admin", status: "approved", reviewed_at: new Date().toISOString(), reviewed_by: me.id })
+      .eq("id", userRow.id);
+
+    if (error) {
+      toast("Could not promote user", "err");
+      return;
+    }
+    document.getElementById("adminEmailInput").value = "";
+    toast("Admin access granted", "ok");
+    await loadDashboard();
+  });
+
+  document.getElementById("adminTable").addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-demote]");
+    if (!btn) return;
+    const id = btn.dataset.demote;
+    const { error } = await supabase.from("profiles").update({ role: "retailer" }).eq("id", id);
+    if (error) {
+      toast("Failed to remove admin", "err");
+      return;
+    }
+    toast("Admin privileges removed", "ok");
+    await loadDashboard();
+  });
+
+  await loadDashboard();
+</script>
+</body>
+</html>

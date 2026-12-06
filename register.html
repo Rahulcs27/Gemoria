@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Retailer Registration — GEMORIA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a href="/index.html" class="logo">GEMORIA</a>
+    <nav>
+      <ul class="menu" id="menu">
+        <li><a href="/index.html">Showcase</a></li>
+        <li><a href="/login.html">Login</a></li>
+        <li><a href="/register.html" class="active">Register</a></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+  </div>
+</header>
+
+<main class="auth-page">
+  <div class="wrap" style="display:grid;place-items:center">
+    <div class="auth-card">
+      <p class="eyebrow">Wholesale Access</p>
+      <h1>Retailer <em>registration.</em></h1>
+      <p class="lead" style="margin-bottom:1.6rem">Create your trade account and upload your business or jewellery license for verification.</p>
+
+      <div class="msg" id="regMsg" role="alert"></div>
+
+      <form id="regForm" novalidate>
+        <div class="row">
+          <div>
+            <label for="bizName">Business Name</label>
+            <input id="bizName" required maxlength="120" placeholder="Boutique or Company">
+          </div>
+          <div>
+            <label for="ownerName">Owner Name</label>
+            <input id="ownerName" required maxlength="100" placeholder="Full Name">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="phone">Phone / WhatsApp</label>
+            <input id="phone" type="tel" required maxlength="30" placeholder="+91 98000 00000">
+          </div>
+          <div>
+            <label for="city">City</label>
+            <input id="city" required maxlength="80" placeholder="Mumbai">
+          </div>
+        </div>
+        <div>
+          <label for="email">Business Email</label>
+          <input id="email" type="email" required autocomplete="email" placeholder="buyer@yourstore.com">
+        </div>
+        <div>
+          <label for="password">Password (min 8 characters)</label>
+          <input id="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Create a strong password">
+        </div>
+        <div>
+          <label for="licenseFile">Trade / Jewellery License (PDF, JPG, PNG · max 5 MB)</label>
+          <div class="dropzone" id="dropzone">
+            <input id="licenseFile" type="file" accept=".pdf,image/jpeg,image/png" required>
+            <strong id="fileLabel">Click or drop license document here</strong>
+            <small id="fileHint">PDF, JPG, or PNG · maximum 5 MB</small>
+          </div>
+        </div>
+        <button class="btn solid" type="submit" id="submitBtn">Submit Registration</button>
+      </form>
+
+      <div class="auth-links">
+        <span>Already registered? <a href="/login.html">Sign in</a></span>
+        <a href="/index.html">← Back to Showcase</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="copy">© <span id="yr"></span> Gemoria. All rights reserved.</p>
+  </div>
+</footer>
+
+<script type="module">
+  import { supabase, isConfigured } from "/assets/js/supabase.js";
+  import { initNav, showMsg, clearMsg, formatBytes } from "/assets/js/ui.js";
+
+  initNav();
+  document.getElementById("yr").textContent = new Date().getFullYear();
+
+  const form = document.getElementById("regForm");
+  const msg = document.getElementById("regMsg");
+  const fileInput = document.getElementById("licenseFile");
+  const fileLabel = document.getElementById("fileLabel");
+  const fileHint = document.getElementById("fileHint");
+  const submitBtn = document.getElementById("submitBtn");
+
+  const MAX_BYTES = 5 * 1024 * 1024;
+  const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
+
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files[0];
+    if (!f) return;
+    if (!ALLOWED_TYPES.has(f.type)) {
+      showMsg(msg, "Please select a PDF, JPG, or PNG file.", "err");
+      fileInput.value = "";
+      return;
+    }
+    if (f.size > MAX_BYTES) {
+      showMsg(msg, "License file must be 5 MB or smaller.", "err");
+      fileInput.value = "";
+      return;
+    }
+    clearMsg(msg);
+    fileLabel.textContent = f.name;
+    fileHint.textContent = `${formatBytes(f.size)} · Ready to upload`;
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMsg(msg);
+
+    if (!isConfigured || !supabase) {
+      showMsg(msg, "Supabase is not configured yet. Update /assets/js/config.js first.", "err");
+      return;
+    }
+
+    const business_name = document.getElementById("bizName").value.trim();
+    const owner_name = document.getElementById("ownerName").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const city = document.getElementById("city").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const file = fileInput.files[0];
+
+    if (!business_name || !owner_name || !phone || !city || !email || password.length < 8 || !file) {
+      showMsg(msg, "Please complete all fields (password min 8 characters) and attach your license.", "err");
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Creating account…";
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { business_name, owner_name, phone, city },
+          emailRedirectTo: `${location.origin}/pending.html`,
+        },
+      });
+      if (error) throw error;
+
+      const userId = data.user?.id;
+      if (data.session && userId) {
+        submitBtn.textContent = "Uploading license…";
+        const ext = file.type === "application/pdf" ? "pdf" : file.type === "image/png" ? "png" : "jpg";
+        const path = `${userId}/license-${Date.now()}.${ext}`;
+        const { error: upErr } = await supabase.storage
+          .from("licenses")
+          .upload(path, file, { contentType: file.type, upsert: true });
+        if (upErr) throw upErr;
+
+        const { error: profErr } = await supabase
+          .from("profiles")
+          .update({ license_path: path })
+          .eq("id", userId);
+        if (profErr) throw profErr;
+
+        location.replace("/pending.html");
+        return;
+      }
+
+      form.reset();
+      fileLabel.textContent = "Click or drop license document here";
+      fileHint.textContent = "PDF, JPG, or PNG · maximum 5 MB";
+      showMsg(
+        msg,
+        "Account created! Please check your email to confirm your address, then sign in to complete your license upload if prompted.",
+        "ok"
+      );
+    } catch {
+      showMsg(msg, "Registration could not be completed. Please verify your details and try again.", "err");
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Submit Registration";
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set New Password — GEMORIA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a href="/index.html" class="logo">GEMORIA</a>
+    <nav>
+      <ul class="menu" id="menu">
+        <li><a href="/index.html">Showcase</a></li>
+        <li><a href="/catalog.html">Catalogue</a></li>
+        <li><a href="/login.html">Login</a></li>
+      </ul>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+  </div>
+</header>
+
+<main class="auth-page">
+  <div class="wrap" style="display:grid;place-items:center">
+    <div class="auth-card">
+      <p class="eyebrow">Account Security</p>
+      <h1>Set new <em>password.</em></h1>
+      <p class="lead" style="margin-bottom:1.6rem">Choose a new password of at least 8 characters for your Gemoria account.</p>
+
+      <div class="msg" id="resetMsg" role="alert"></div>
+
+      <form id="resetForm" novalidate>
+        <div>
+          <label for="pw1">New Password</label>
+          <input id="pw1" type="password" required minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters">
+        </div>
+        <div>
+          <label for="pw2">Confirm Password</label>
+          <input id="pw2" type="password" required minlength="8" autocomplete="new-password" placeholder="Re-enter new password">
+        </div>
+        <button class="btn solid" type="submit" id="submitBtn">Update Password</button>
+      </form>
+
+      <div class="auth-links">
+        <a href="/catalog.html">← Back to Catalogue</a>
+        <a href="/login.html">Sign In</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="copy">© <span id="yr"></span> Gemoria. All rights reserved.</p>
+  </div>
+</footer>
+
+<script type="module">
+  import { supabase, isConfigured } from "/assets/js/supabase.js";
+  import { initNav, showMsg, clearMsg } from "/assets/js/ui.js";
+
+  initNav();
+  document.getElementById("yr").textContent = new Date().getFullYear();
+
+  const form = document.getElementById("resetForm");
+  const msg = document.getElementById("resetMsg");
+  const btn = document.getElementById("submitBtn");
+
+  if (isConfigured && supabase) {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      showMsg(msg, "Open the password reset link from your email, or sign in first to change your password.", "err");
+    }
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMsg(msg);
+    if (!isConfigured || !supabase) {
+      showMsg(msg, "Supabase is not configured yet.", "err");
+      return;
+    }
+    const p1 = document.getElementById("pw1").value;
+    const p2 = document.getElementById("pw2").value;
+    if (p1.length < 8) {
+      showMsg(msg, "Password must be at least 8 characters.", "err");
+      return;
+    }
+    if (p1 !== p2) {
+      showMsg(msg, "Passwords do not match.", "err");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Updating…";
+    try {
+      const { error } = await supabase.auth.updateUser({ password: p1 });
+      if (error) throw error;
+      form.reset();
+      showMsg(msg, "Password updated successfully. You may now continue.", "ok");
+    } catch {
+      showMsg(msg, "Unable to update password. Please request a fresh reset link.", "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Update Password";
+    }
+  });
+</script>
+</body>
+</html>
