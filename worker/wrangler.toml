@@ -1,0 +1,12 @@
+name = "gemoria-api"
+main = "src/index.js"
+compatibility_date = "2026-12-06"
+
+[[r2_buckets]]
+binding = "CATALOG"
+bucket_name = "gemoria-catalog"
+
+[vars]
+ALLOWED_ORIGINS = "https://gemoriajewels.com,https://www.gemoriajewels.com"
+DEV_ORIGIN = "http://localhost:8080"
+PUBLIC_API_ORIGIN = "https://api.gemoriajewels.com"
