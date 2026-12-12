@@ -165,7 +165,7 @@
         const path = `${userId}/license-${Date.now()}.${ext}`;
         const { error: upErr } = await supabase.storage
           .from("licenses")
-          .upload(path, file, { contentType: file.type, upsert: true });
+          .upload(path, file, { contentType: file.type, upsert: false });
         if (upErr) throw upErr;
 
         const { error: profErr } = await supabase

@@ -108,13 +108,21 @@
           const path = `${session.user.id}/license-${Date.now()}.${ext}`;
           const { error: upErr } = await supabase.storage
             .from("licenses")
-            .upload(path, f, { contentType: f.type, upsert: true });
+            .upload(path, f, { contentType: f.type, upsert: false });
           if (upErr) {
             toast("Upload failed", "err");
             document.getElementById("licLabel").textContent = "Click or drop license document here";
             return;
           }
-          await supabase.from("profiles").update({ license_path: path }).eq("id", session.user.id);
+          const { error: profErr } = await supabase
+            .from("profiles")
+            .update({ license_path: path })
+            .eq("id", session.user.id);
+          if (profErr) {
+            toast("Could not save license record", "err");
+            document.getElementById("licLabel").textContent = "Click or drop license document here";
+            return;
+          }
           toast("License uploaded!", "ok");
           document.getElementById("licenseBox").style.display = "none";
         });

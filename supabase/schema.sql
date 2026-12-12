@@ -110,6 +110,11 @@ security definer
 set search_path = public
 as $$
 begin
+  if current_user in ('postgres', 'supabase_admin')
+     or coalesce(auth.role(), '') = 'service_role' then
+    return new;
+  end if;
+
   if not public.is_admin() then
     new.role := old.role;
     new.status := old.status;
